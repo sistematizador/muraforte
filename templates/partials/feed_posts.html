@@ -1,0 +1,78 @@
+{% load static %}
+{% for post in posts %}
+<article class="feed-card" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 1.4rem; transition: transform 0.2s, border-color 0.2s;" onmouseover="this.style.borderColor='rgba(99,102,241,0.4)'" onmouseout="this.style.borderColor='var(--border-color)'">
+
+    <!-- Topo: Autor + Badge de Tipo -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <a href="{% url 'public_profile' username=post.user.username %}">
+                <img src="{% if post.user.profile.avatar %}{{ post.user.profile.avatar.url }}{% else %}{% static 'avatar.png' %}{% endif %}"
+                     alt="{{ post.user.username }}"
+                     style="width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--accent-primary); object-fit: cover;">
+            </a>
+            <div>
+                <a href="{% url 'public_profile' username=post.user.username %}" style="color: white; font-weight: 700; text-decoration: none; font-size: 0.92rem; display: block;">
+                    {{ post.user.profile.name|default:post.user.username }}
+                </a>
+                <span style="color: var(--text-secondary); font-size: 0.75rem;">@{{ post.user.username }} &bull; {{ post.created_at|date:"d/m H:i" }}</span>
+            </div>
+        </div>
+        <span class="badge-{{ post.type }}" style="font-size: 0.7rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 999px; text-transform: uppercase;">
+            {% if post.type == 'artigo' %}📝{% elif post.type == 'produto' %}🛍️{% elif post.type == 'servico' %}💼{% elif post.type == 'curso' %}🎓{% elif post.type == 'video' %}▶️{% endif %}
+            {{ post.get_type_display }}
+        </span>
+    </div>
+
+    <!-- Título & Resumo -->
+    {% if post.title %}
+    <h2 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 0.4rem; line-height: 1.4;">
+        <a href="{% url 'content_detail' pk=post.pk %}" style="color: #fff; text-decoration: none;">{{ post.title|truncatechars:80 }}</a>
+    </h2>
+    {% endif %}
+    {% if post.caption %}
+    <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; margin-bottom: 0.8rem;">{{ post.caption|truncatechars:140 }}</p>
+    {% endif %}
+
+    <!-- Imagem de Capa -->
+    {% if post.image_url %}
+    <a href="{% url 'content_detail' pk=post.pk %}">
+        <div style="border-radius: 10px; overflow: hidden; margin-bottom: 0.8rem; max-height: 320px;">
+            <img src="{{ post.image_url.url }}" alt="{{ post.title }}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+        </div>
+    </a>
+    {% endif %}
+
+    <!-- Box de Venda (Produto/Serviço/Curso) -->
+    {% if post.external_link or post.price %}
+    <div style="background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.4); border-radius: 10px; padding: 0.85rem 1.1rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div>
+            {% if post.discount_price %}<span style="font-size: 1.2rem; font-weight: 800; color: #4ade80;">R$ {{ post.discount_price }}</span><span style="text-decoration: line-through; color: var(--text-secondary); font-size: 0.85rem; margin-left: 0.4rem;">R$ {{ post.price }}</span>
+            {% elif post.price %}<span style="font-size: 1.2rem; font-weight: 800; color: #4ade80;">R$ {{ post.price }}</span>{% endif %}
+        </div>
+        {% if post.external_link %}
+        <a href="{{ post.external_link }}" target="_blank" style="background: #22c55e; color: white; padding: 0.5rem 1.2rem; border-radius: 7px; font-weight: 700; text-decoration: none; font-size: 0.85rem;">
+            🛍️ {{ post.button_text|default:'Comprar' }}
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Footer: Engajamento -->
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.75rem; border-top: 1px solid var(--border-color); font-size: 0.82rem; color: var(--text-secondary);">
+        <div style="display: flex; gap: 1.2rem;">
+            <span>❤️ {{ post.likes_count }}</span>
+            <span>💬 {{ post.comments_count }}</span>
+        </div>
+        <a href="{% url 'content_detail' pk=post.pk %}" style="color: var(--accent-primary); text-decoration: none; font-weight: 700; font-size: 0.85rem;">
+            Ver completo →
+        </a>
+    </div>
+
+</article>
+{% empty %}
+<div style="background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: 16px; padding: 3rem; text-align: center; color: var(--text-secondary);">
+    <div style="font-size: 3rem; margin-bottom: 1rem;">🌐</div>
+    <h3 style="color: white; margin-bottom: 0.5rem;">Nenhum conteúdo encontrado</h3>
+    <p style="font-size: 0.9rem;">Tente outro filtro ou seja o primeiro a publicar!</p>
+</div>
+{% endfor %}

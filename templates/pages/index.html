@@ -1,0 +1,330 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}MuraForte — Feed de Conteúdos{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ─── BADGES ─── */
+.badge-artigo { background: rgba(99,102,241,0.2); color: #818cf8; }
+.badge-produto { background: rgba(250,204,21,0.2); color: #fbbf24; }
+.badge-servico { background: rgba(168,85,247,0.2); color: #c084fc; }
+.badge-curso   { background: rgba(34,197,94,0.2); color: #4ade80; }
+.badge-video   { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+/* ─── COMPACT SEARCH BAR ─── */
+.feed-search-bar {
+    background: rgba(18,22,31,0.98);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.75rem 0;
+    margin: -2rem -1.5rem 1.5rem;
+    position: sticky;
+    top: 63px;
+    z-index: 400;
+    backdrop-filter: blur(12px);
+}
+.feed-search-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+.search-input-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: #0a0c10;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 0.5rem 1rem;
+    gap: 0.6rem;
+    transition: border-color 0.2s;
+}
+.search-input-wrap:focus-within { border-color: var(--accent-primary); }
+.search-input-wrap input {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 0.9rem;
+    outline: none;
+    width: 100%;
+}
+.search-btn {
+    background: var(--accent-primary);
+    color: white;
+    border: none;
+    padding: 0.55rem 1.2rem;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+/* ─── FEED TABS ─── */
+.feed-tabs-row {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 0.6rem;
+    margin-bottom: 1.2rem;
+    border-bottom: 1px solid var(--border-color);
+}
+.feed-tabs-row::-webkit-scrollbar { display: none; }
+.feed-tab {
+    white-space: nowrap;
+    padding: 0.45rem 1rem;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+.feed-tab.active, .feed-tab:hover { background: var(--accent-primary); color: white; border-color: var(--accent-primary); }
+
+/* ─── MODO FEED ─── */
+.mode-tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 1.2rem;
+}
+.mode-tab {
+    padding: 0.4rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+.mode-tab.active { background: rgba(99,102,241,0.2); color: #818cf8; border-color: var(--accent-primary); }
+.mode-tab:hover { color: white; }
+
+/* ─── LAYOUT GRID ─── */
+.home-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1.5rem;
+    align-items: start;
+}
+@media (max-width: 960px) { .home-grid { grid-template-columns: 1fr; } }
+
+/* ─── SIDEBAR ─── */
+.sidebar-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 1.3rem;
+    margin-bottom: 1.2rem;
+}
+.sidebar-sticky { position: sticky; top: 130px; }
+
+/* ─── LOAD MORE ─── */
+#loadMoreBtn {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 1rem;
+    border-radius: 14px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: all 0.2s;
+}
+#loadMoreBtn:hover { border-color: var(--accent-primary); color: #818cf8; }
+#loadMoreBtn.loading { opacity: 0.6; pointer-events: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- BARRA DE BUSCA COMPACTA E FIXA -->
+<div class="feed-search-bar">
+    <div class="feed-search-inner">
+        <form method="get" action="/" style="flex: 1; display: flex; gap: 0.5rem;">
+            <div class="search-input-wrap">
+                <span style="color: var(--text-secondary); font-size: 1rem;">🔍</span>
+                <input type="text" name="q" value="{{ search_query }}" placeholder="Busque conteúdos, criadores...">
+                {% if current_type != 'todos' %}<input type="hidden" name="type" value="{{ current_type }}">{% endif %}
+                {% if feed_mode != 'trending' %}<input type="hidden" name="mode" value="{{ feed_mode }}">{% endif %}
+            </div>
+            <button type="submit" class="search-btn">Buscar</button>
+        </form>
+    </div>
+</div>
+
+<!-- GRID PRINCIPAL: FEED + SIDEBAR -->
+<div class="home-grid">
+
+    <!-- ─── COLUNA DO FEED ─── -->
+    <div>
+
+        <!-- TABS MODO DE FEED -->
+        <div class="mode-tabs">
+            <a href="/?mode=trending{% if current_type != 'todos' %}&type={{ current_type }}{% endif %}" class="mode-tab {% if feed_mode == 'trending' %}active{% endif %}">
+                🔥 Em Alta Hoje
+            </a>
+            <a href="/?mode=recent{% if current_type != 'todos' %}&type={{ current_type }}{% endif %}" class="mode-tab {% if feed_mode == 'recent' %}active{% endif %}">
+                🕐 Recentes
+            </a>
+            {% if user.is_authenticated %}
+            <a href="/?mode=following{% if current_type != 'todos' %}&type={{ current_type }}{% endif %}" class="mode-tab {% if feed_mode == 'following' %}active{% endif %}">
+                👥 Quem Sigo
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- FILTROS DE TIPO -->
+        <div class="feed-tabs-row">
+            <a href="/?mode={{ feed_mode }}" class="feed-tab {% if current_type == 'todos' %}active{% endif %}">🌐 Todos ({{ counts.todos }})</a>
+            <a href="/?type=artigo&mode={{ feed_mode }}" class="feed-tab {% if current_type == 'artigo' %}active{% endif %}">📝 Artigos ({{ counts.artigo }})</a>
+            <a href="/?type=produto&mode={{ feed_mode }}" class="feed-tab {% if current_type == 'produto' %}active{% endif %}">🛍️ Produtos ({{ counts.produto }})</a>
+            <a href="/?type=servico&mode={{ feed_mode }}" class="feed-tab {% if current_type == 'servico' %}active{% endif %}">💼 Serviços ({{ counts.servico }})</a>
+            <a href="/?type=curso&mode={{ feed_mode }}" class="feed-tab {% if current_type == 'curso' %}active{% endif %}">🎓 Cursos ({{ counts.curso }})</a>
+            <a href="/?type=video&mode={{ feed_mode }}" class="feed-tab {% if current_type == 'video' %}active{% endif %}">▶️ Vídeos ({{ counts.video }})</a>
+        </div>
+
+        <!-- FEED INFINITO DE POSTS -->
+        <div id="feedContainer" style="display: flex; flex-direction: column; gap: 1.2rem;">
+            {% include 'partials/feed_posts.html' %}
+        </div>
+
+        <!-- BOTÃO CARREGAR MAIS -->
+        {% if has_more %}
+        <button id="loadMoreBtn" onclick="loadMorePosts()">
+            ⬇️ Carregar mais conteúdos
+        </button>
+        {% endif %}
+
+    </div>
+
+    <!-- ─── SIDEBAR DIREITA ─── -->
+    <aside class="sidebar-sticky">
+
+        <!-- Quem publicou hoje (só logado) -->
+        {% if user.is_authenticated and published_today %}
+        <div class="sidebar-card">
+            <h4 style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: #ef4444; letter-spacing: 0.06em; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.4rem;">🔥 Publicaram Hoje</h4>
+            <p style="color: var(--text-secondary); font-size: 0.78rem; margin-bottom: 0.8rem;">Perfis que você segue e publicaram hoje:</p>
+            <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+                {% for creator in published_today %}
+                <a href="{% url 'public_profile' username=creator.user.username %}" style="display: flex; align-items: center; gap: 0.6rem; text-decoration: none; padding: 0.5rem; border-radius: 8px; background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2);">
+                    <img src="{% if creator.avatar %}{{ creator.avatar.url }}{% else %}{% static 'avatar.png' %}{% endif %}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                    <div>
+                        <div style="color: #fff; font-weight: 700; font-size: 0.85rem;">{{ creator.name }}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.72rem;">@{{ creator.user.username }}</div>
+                    </div>
+                    <span style="margin-left: auto; background: #ef4444; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;"></span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Top Criadores -->
+        <div class="sidebar-card">
+            <h4 style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: #f59e0b; letter-spacing: 0.06em; margin-bottom: 0.9rem; display: flex; align-items: center; gap: 0.4rem;">🏆 Criadores em Destaque</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+                {% for creator in top_creators %}
+                <a href="{% url 'public_profile' username=creator.user.username %}" style="display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 12px; text-decoration: none; transition: background 0.2s;" onmouseover="this.style.background='rgba(99,102,241,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.03)'">
+                    <span style="font-size: 0.8rem; font-weight: 800; color: var(--text-secondary); width: 18px; text-align: center; flex-shrink: 0;">
+                        {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}º{% endif %}
+                    </span>
+                    <img src="{% if creator.avatar %}{{ creator.avatar.url }}{% else %}{% static 'avatar.png' %}{% endif %}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.1); flex-shrink: 0;">
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="color: #fff; font-weight: 700; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ creator.name }}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.72rem;">@{{ creator.user.username }} &bull; {{ creator.followers_count }} seguidores</div>
+                    </div>
+                </a>
+                {% empty %}
+                <p style="color: var(--text-secondary); font-size: 0.85rem;">Nenhum criador em destaque ainda.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- CTA Criar Conta / Planos -->
+        <div class="sidebar-card" style="background: linear-gradient(135deg, rgba(30,41,59,0.8), rgba(15,23,42,0.95)); border-color: rgba(99,102,241,0.3);">
+            <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.7rem;">
+                <div style="width: 34px; height: 34px; border-radius: 8px; background: rgba(99,102,241,0.2); color: #818cf8; display: flex; align-items: center; justify-content: center; font-size: 1rem;">🚀</div>
+                <h4 style="color: #fff; font-size: 0.95rem; font-weight: 800; margin: 0;">Crie sua marca aqui</h4>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.8rem; line-height: 1.5; margin-bottom: 0.9rem;">Publique artigos, produtos, cursos e vídeos. Seu perfil, suas regras.</p>
+            {% if user.is_authenticated %}
+            <a href="{% url 'dashboard' %}?tab=create" style="display: block; text-align: center; background: var(--accent-primary); color: white; padding: 0.65rem; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.85rem;">✍️ Publicar Conteúdo</a>
+            {% else %}
+            <a href="{% url 'register' %}" style="display: block; text-align: center; background: var(--accent-primary); color: white; padding: 0.65rem; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.5rem;">Criar Conta Grátis</a>
+            <a href="{% url 'plans' %}" style="display: block; text-align: center; background: transparent; color: #818cf8; border: 1px solid var(--accent-primary); padding: 0.6rem; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.82rem;">Ver Planos Premium ⚡</a>
+            {% endif %}
+        </div>
+
+    </aside>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentPage = {{ current_page }};
+let isLoading = false;
+const feedMode = '{{ feed_mode }}';
+const feedType = '{{ current_type }}';
+const searchQuery = '{{ search_query|escapejs }}';
+
+function loadMorePosts() {
+    if (isLoading) return;
+    isLoading = true;
+
+    const btn = document.getElementById('loadMoreBtn');
+    if (btn) {
+        btn.classList.add('loading');
+        btn.textContent = '⏳ Carregando...';
+    }
+
+    currentPage++;
+    const url = `/?page=${currentPage}&mode=${feedMode}&type=${feedType}&q=${encodeURIComponent(searchQuery)}`;
+
+    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById('feedContainer');
+            container.insertAdjacentHTML('beforeend', data.html);
+
+            if (btn) {
+                if (data.has_more) {
+                    btn.classList.remove('loading');
+                    btn.textContent = '⬇️ Carregar mais conteúdos';
+                } else {
+                    btn.style.display = 'none';
+                }
+            }
+
+            isLoading = false;
+        })
+        .catch(() => {
+            isLoading = false;
+            if (btn) {
+                btn.classList.remove('loading');
+                btn.textContent = '⬇️ Carregar mais conteúdos';
+            }
+        });
+}
+
+// Infinite scroll automático ao chegar perto do fim da página
+window.addEventListener('scroll', () => {
+    const scrollBottom = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+    const btn = document.getElementById('loadMoreBtn');
+    if (scrollBottom < 400 && btn && !isLoading) {
+        loadMorePosts();
+    }
+});
+</script>
+{% endblock %}

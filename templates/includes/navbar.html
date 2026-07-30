@@ -1,0 +1,66 @@
+{% load static %}
+{% if user.is_authenticated and user.is_subprofile %}
+<div style="background: linear-gradient(90deg, #6366f1, #4f46e5); color: white; padding: 0.5rem 1rem; font-size: 0.85rem; font-weight: 700; text-align: center; display: flex; align-items: center; justify-content: center; gap: 1rem; position: relative; z-index: 600;">
+    <span>🏢 Você está acessando como Subperfil: <strong>@{{ user.username }}</strong> (Conta Pai: @{{ user.parent_user.username }})</span>
+    <form method="post" action="{% url 'dashboard' %}" style="margin: 0; display: inline;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="switch_to_main">
+        <button type="submit" style="background: #ffffff; color: #4f46e5; border: none; padding: 0.3rem 0.8rem; border-radius: 6px; font-weight: 800; font-size: 0.78rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem;">
+            ↩️ Voltar para Conta Principal (@{{ user.parent_user.username }})
+        </button>
+    </form>
+</div>
+{% endif %}
+
+<header style="background: rgba(18, 22, 31, 0.95); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 500;">
+    <div class="container" style="display: flex; align-items: center; justify-content: space-between; padding-top: 0.8rem; padding-bottom: 0.8rem;">
+        
+        <!-- Logo -->
+        <a href="/" style="font-weight: 800; font-size: 1.35rem; color: #fff; text-decoration: none; display: flex; align-items: center; gap: 0.5rem;">
+            <span style="color: var(--accent-primary);">⚡</span>
+            <span>MuraForte</span>
+            <span style="font-size: 0.68rem; background: var(--accent-primary); color: #fff; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">PRO</span>
+        </a>
+
+        <!-- Links e Ações do Usuário -->
+        <nav style="display: flex; gap: 1.2rem; align-items: center;">
+            <a href="/" style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; font-weight: 600; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text-secondary)'">
+                🌐 Feed
+            </a>
+
+            {% if user.is_authenticated %}
+                <!-- Sininho de Notificações -->
+                <div style="position: relative;">
+                    <a href="{% url 'dashboard' %}?tab=overview" style="color: var(--text-secondary); text-decoration: none; font-size: 1.1rem; position: relative; display: flex; align-items: center;" title="Notificações">
+                        🔔
+                        {% if global_unread_notifications_count %}
+                            <span style="position: absolute; top: -5px; right: -8px; background: #ef4444; color: white; font-size: 0.65rem; font-weight: 800; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg-card);">
+                                {{ global_unread_notifications_count }}
+                            </span>
+                        {% endif %}
+                    </a>
+                </div>
+
+                <a href="{% url 'public_profile' username=user.username %}" style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text-secondary)'">
+                    <img src="{% if user.profile.avatar %}{{ user.profile.avatar.url }}{% else %}{% static 'avatar.png' %}{% endif %}" alt="{{ user.username }}" style="width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--accent-primary); object-fit: cover;">
+                    <span>Meu Perfil</span>
+                </a>
+
+                <a href="{% url 'dashboard' %}" style="background: rgba(99, 102, 241, 0.2); border: 1px solid var(--accent-primary); color: #818cf8; padding: 0.45rem 1rem; border-radius: 8px; text-decoration: none; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem;">
+                    ⚙️ Painel do Criador
+                </a>
+
+                <a href="{% url 'logout' %}" style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;" title="Sair da Conta">
+                    🚪
+                </a>
+            {% else %}
+                <a href="{% url 'login' %}" style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; font-weight: 600;">
+                    Entrar
+                </a>
+                <a href="{% url 'register' %}" style="background: var(--accent-primary); color: #fff; padding: 0.55rem 1.3rem; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.9rem;">
+                    Criar Conta
+                </a>
+            {% endif %}
+        </nav>
+    </div>
+</header>

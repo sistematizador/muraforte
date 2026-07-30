@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+
+{% block title %}Gerenciar Curso: {{ course.title }} — MuraForte{% endblock %}
+
+{% block extra_css %}
+<style>
+.course-manager-layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 2rem;
+    align-items: start;
+}
+
+.module-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.module-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.lesson-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 0.8rem;
+    border-radius: 8px;
+    background: rgba(10, 12, 16, 0.6);
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--border-color);
+}
+
+.form-label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.35rem; }
+.form-control { width: 100%; background: #0a0c10; border: 1px solid var(--border-color); color: white; padding: 0.75rem 1rem; border-radius: 10px; font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+.form-control:focus { border-color: var(--accent-primary); }
+.form-group { margin-bottom: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.3rem;">
+            <a href="{% url 'dashboard' %}?tab=contents" style="color: var(--accent-primary); text-decoration: none;">← Painel do Criador</a>
+            &bull; <a href="{% url 'content_detail' pk=course.pk %}" target="_blank" style="color: var(--text-secondary); text-decoration: none;">Ver Página Pública</a>
+        </div>
+        <h1 style="font-size: 2rem; font-weight: 800; color: #fff;">🎓 Gerenciar Curso</h1>
+        <p style="color: var(--text-secondary); font-size: 1rem; margin-top: 0.3rem;">{{ course.title }}</p>
+    </div>
+    <a href="{% url 'content_detail' pk=course.pk %}" target="_blank" style="background: rgba(99, 102, 241, 0.2); border: 1px solid var(--accent-primary); color: #818cf8; padding: 0.7rem 1.4rem; border-radius: 10px; text-decoration: none; font-weight: 700;">
+        🔗 Visualizar Página do Curso
+    </a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div style="background: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #86efac; padding: 1rem 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; font-weight: 600;">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="course-manager-layout">
+    
+    <!-- COLUNA PRINCIPAL: MÓDULOS E AULAS -->
+    <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h2 style="font-size: 1.3rem; font-weight: 800; color: #fff;">
+                📚 Grade do Curso ({{ modules.count }} Módulos)
+            </h2>
+        </div>
+
+        {% for module in modules %}
+        <div class="module-card">
+            <div class="module-header">
+                <div>
+                    <span style="color: var(--text-secondary); font-size: 0.78rem; font-weight: 700; text-transform: uppercase;">Módulo {{ forloop.counter }}</span>
+                    <h3 style="color: #fff; font-size: 1.15rem; font-weight: 800; margin-top: 0.2rem;">{{ module.title }}</h3>
+                    <span style="color: var(--text-secondary); font-size: 0.8rem;">{{ module.lessons.count }} aulas</span>
+                </div>
+                <form method="post" style="margin: 0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_module">
+                    <input type="hidden" name="module_id" value="{{ module.id }}">
+                    <button type="submit" onclick="return confirm('Excluir este módulo e todas as aulas?')" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem;">
+                        🗑️ Excluir Módulo
+                    </button>
+                </form>
+            </div>
+
+            <!-- Aulas do Módulo -->
+            <div style="margin-bottom: 1rem;">
+                {% for lesson in module.lessons.all %}
+                    <div class="lesson-item">
+                        <div style="display: flex; align-items: center; gap: 0.6rem;">
+                            <span style="color: var(--accent-primary); font-size: 1.1rem;">▶️</span>
+                            <div>
+                                <div style="color: #fff; font-weight: 600; font-size: 0.9rem;">{{ lesson.title }}</div>
+                                <div style="color: var(--text-secondary); font-size: 0.75rem;">⏱️ {{ lesson.duration_minutes }} min</div>
+                            </div>
+                        </div>
+                        <form method="post" style="margin: 0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_lesson">
+                            <input type="hidden" name="lesson_id" value="{{ lesson.id }}">
+                            <button type="submit" onclick="return confirm('Excluir esta aula?')" style="background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; color: #fca5a5; padding: 0.3rem 0.6rem; border-radius: 5px; cursor: pointer; font-size: 0.75rem;">
+                                Excluir
+                            </button>
+                        </form>
+                    </div>
+                {% empty %}
+                    <p style="color: var(--text-secondary); font-size: 0.85rem; padding: 0.5rem 0;">Nenhuma aula neste módulo ainda.</p>
+                {% endfor %}
+            </div>
+
+            <!-- Adicionar Aula neste Módulo -->
+            <details style="border: 1px dashed var(--border-color); border-radius: 10px; padding: 1rem;">
+                <summary style="color: var(--accent-primary); font-weight: 600; font-size: 0.9rem; cursor: pointer; list-style: none;">
+                    + Adicionar Aula neste Módulo
+                </summary>
+                <form method="post" style="margin-top: 1rem;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_lesson">
+                    <input type="hidden" name="module_id" value="{{ module.id }}">
+
+                    <div class="form-group">
+                        <label class="form-label">Título da Aula</label>
+                        <input type="text" name="lesson_title" class="form-control" placeholder="ex: Introdução ao Assunto" required>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.8rem;">
+                        <div>
+                            <label class="form-label">Panda Video ID</label>
+                            <input type="text" name="panda_video_id" class="form-control" placeholder="ID do vídeo no Panda">
+                        </div>
+                        <div>
+                            <label class="form-label">URL do Vídeo (YT / Vimeo)</label>
+                            <input type="url" name="video_url" class="form-control" placeholder="https://youtube.com/...">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Duração (minutos)</label>
+                        <input type="number" name="duration_minutes" class="form-control" value="10" min="1">
+                    </div>
+                    <button type="submit" style="background: var(--accent-primary); color: white; border: none; padding: 0.7rem 1.5rem; border-radius: 8px; font-weight: 700; cursor: pointer;">
+                        ✅ Salvar Aula
+                    </button>
+                </form>
+            </details>
+        </div>
+        {% empty %}
+            <div style="background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: 16px; padding: 3rem; text-align: center; color: var(--text-secondary);">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">📭</div>
+                <h3 style="color: #fff; margin-bottom: 0.5rem;">Nenhum módulo criado ainda</h3>
+                <p>Use o formulário ao lado para adicionar o primeiro módulo do curso.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- COLUNA LATERAL: ADICIONAR MÓDULO -->
+    <aside>
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 1.5rem; position: sticky; top: 90px;">
+            <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 1.2rem;">📦 Novo Módulo</h3>
+            
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_module">
+
+                <div class="form-group">
+                    <label class="form-label">Nome do Módulo</label>
+                    <input type="text" name="module_title" class="form-control" placeholder="ex: Módulo 1 - Fundamentos" required>
+                </div>
+
+                <button type="submit" style="width: 100%; background: var(--accent-primary); color: white; border: none; padding: 0.9rem; border-radius: 10px; font-weight: 700; cursor: pointer;">
+                    + Criar Módulo
+                </button>
+            </form>
+
+            <hr style="border-color: var(--border-color); margin: 1.5rem 0;">
+            
+            <h4 style="color: #fff; font-weight: 700; margin-bottom: 1rem; font-size: 0.95rem;">ℹ️ Resumo do Curso</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.85rem; color: var(--text-secondary);">
+                <div>📦 <strong style="color: #fff;">{{ modules.count }}</strong> Módulos</div>
+                <div>▶️ <strong style="color: #fff;">{{ modules|length }}</strong> Aulas no total</div>
+                {% if course.price %}
+                <div>💰 Preço: <strong style="color: #4ade80;">R$ {{ course.price }}</strong></div>
+                {% endif %}
+                {% if course.course_level %}
+                <div>🎯 Nível: <strong style="color: #fff;">{{ course.get_course_level_display }}</strong></div>
+                {% endif %}
+            </div>
+        </div>
+    </aside>
+</div>
+
+{% endblock %}

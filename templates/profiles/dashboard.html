@@ -1,0 +1,732 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Painel do Criador - MuraForte Enterprise{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ─── 2-COLUMN DASHBOARD LAYOUT ─── */
+.dash-container {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 2rem;
+    align-items: start;
+    margin-top: 1rem;
+}
+
+/* ─── LEFT SIDEBAR NAV ─── */
+.dash-sidebar {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 1.5rem;
+    position: sticky;
+    top: 90px;
+}
+
+.user-mini-card {
+    text-align: center;
+    padding-bottom: 1.2rem;
+    margin-bottom: 1.2rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.user-avatar-mini {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2px solid var(--accent-primary);
+    object-fit: cover;
+    margin-bottom: 0.6rem;
+}
+
+.side-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.side-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1.1rem;
+    border-radius: 12px;
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.side-nav-item:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.side-nav-item.active {
+    background: var(--accent-primary);
+    color: #fff;
+    border-color: var(--accent-primary);
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+}
+
+/* ─── RIGHT MAIN PANEL ─── */
+.dash-main {
+    width: 100%;
+}
+
+.dash-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 2.2rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 1.6rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    background: rgba(99, 102, 241, 0.15);
+    color: var(--accent-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.form-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 0.4rem;
+}
+
+.form-control {
+    width: 100%;
+    background: #0a0c10;
+    border: 1px solid var(--border-color);
+    color: white;
+    padding: 0.8rem 1rem;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+.form-control:focus {
+    border-color: var(--accent-primary);
+}
+
+.type-tab-btn {
+    padding: 0.6rem 1.2rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: #0a0c10;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.type-tab-btn.active {
+    background: rgba(99, 102, 241, 0.25);
+    color: #818cf8;
+    border-color: var(--accent-primary);
+}
+
+@media (max-width: 900px) {
+    .dash-container {
+        grid-template-columns: 1fr;
+    }
+    .dash-sidebar {
+        position: static;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% if messages %}
+    {% for message in messages %}
+        <div style="background: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #86efac; padding: 1rem 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; font-weight: 600;">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- ESTRUTURA 2 COLUNAS DO DASHBOARD -->
+<div class="dash-container">
+    
+    <!-- COLUNA DA ESQUERDA: SIDEBAR VERTICAL DE ABAS -->
+    <aside class="dash-sidebar">
+        <!-- Mini Perfil -->
+        <div class="user-mini-card">
+            <img src="{% if profile.avatar %}{{ profile.avatar.url }}{% else %}{% static 'avatar.png' %}{% endif %}" alt="{{ profile.name }}" class="user-avatar-mini">
+            <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff;">{{ profile.name }}</h3>
+            <p style="color: var(--accent-primary); font-size: 0.8rem; font-weight: 600;">@{{ request.user.username }}</p>
+            {% if request.user.is_subprofile %}
+                <span style="display: inline-block; background: rgba(99, 102, 241, 0.2); color: #818cf8; font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 700; margin-top: 0.4rem;">Subperfil</span>
+            {% endif %}
+        </div>
+
+        <!-- Lista de Navegação por Abas -->
+        <div class="side-nav-list">
+            <a href="?tab=overview" class="side-nav-item {% if active_tab == 'overview' %}active{% endif %}">
+                <span>📊</span> Visão Geral & Métricas
+            </a>
+            <a href="?tab=create" class="side-nav-item {% if active_tab == 'create' %}active{% endif %}">
+                <span>✍️</span> Criar Novo Conteúdo
+            </a>
+            <a href="?tab=contents" class="side-nav-item {% if active_tab == 'contents' %}active{% endif %}">
+                <span>📚</span> Meus Conteúdos ({{ my_posts.count }})
+            </a>
+            <a href="?tab=saved" class="side-nav-item {% if active_tab == 'saved' %}active{% endif %}">
+                <span>🔖</span> Itens Salvos ({{ saved_items.count }})
+            </a>
+            <a href="?tab=profile" class="side-nav-item {% if active_tab == 'profile' %}active{% endif %}">
+                <span>🎨</span> Perfil & Aparência
+            </a>
+            <a href="?tab=buttons" class="side-nav-item {% if active_tab == 'buttons' %}active{% endif %}">
+                <span>🔗</span> Links da Bio (Bento)
+            </a>
+            <a href="?tab=subprofiles" class="side-nav-item {% if active_tab == 'subprofiles' %}active{% endif %}">
+                <span>🏢</span> Subperfis & Marcas ({{ subprofiles.count }})
+            </a>
+        </div>
+
+        <div style="margin-top: 1.5rem; pt-1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+            <a href="{% url 'public_profile' username=request.user.username %}" target="_blank" style="display: block; text-align: center; background: rgba(99, 102, 241, 0.15); border: 1px solid var(--accent-primary); color: #818cf8; padding: 0.7rem; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 0.85rem;">
+                🔗 Ver Meu Perfil Público
+            </a>
+        </div>
+    </aside>
+
+    <!-- COLUNA DA DIREITA: PAINEL PRINCIPAL DE CONTEÚDO -->
+    <main class="dash-main">
+
+        <!-- ══════════════════════════════════════════════════════
+             ABA 1: VISÃO GERAL & MÉTRICAS (COM NOTIFICAÇÕES)
+        ═══════════════════════════════════════════════════════ -->
+        {% if active_tab == 'overview' %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.2rem; margin-bottom: 2rem;">
+            <div class="stat-card">
+                <div class="stat-icon">📚</div>
+                <div>
+                    <div style="font-size: 1.6rem; font-weight: 800; color: white;">{{ total_contents }}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.8rem;">Conteúdos</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div>
+                    <div style="font-size: 1.6rem; font-weight: 800; color: white;">{{ total_followers }}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.8rem;">Seguidores</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✨</div>
+                <div>
+                    <div style="font-size: 1.6rem; font-weight: 800; color: white;">{{ total_following }}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.8rem;">Seguindo</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🏢</div>
+                <div>
+                    <div style="font-size: 1.6rem; font-weight: 800; color: white;">{{ subprofiles.count }}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.8rem;">Subperfis</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAINEL DE NOTIFICAÇÕES -->
+        <div class="dash-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
+                <h3 style="font-size: 1.3rem; font-weight: 800; color: white; display: flex; align-items: center; gap: 0.5rem;">
+                    🔔 Notificações da Sua Rede ({% if unread_notifications_count %}<span style="color: #ef4444;">{{ unread_notifications_count }} novas</span>{% else %}0 novas{% endif %})
+                </h3>
+                {% if unread_notifications_count %}
+                    <form method="post" action="{% url 'dashboard' %}" style="margin: 0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="mark_notifications_read">
+                        <button type="submit" style="background: rgba(99, 102, 241, 0.2); border: 1px solid var(--accent-primary); color: #818cf8; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.8rem; cursor: pointer;">
+                            Marcar lidas
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+                {% for n in user_notifications %}
+                    <div style="background: #0a0c10; border: 1px solid var(--border-color); padding: 1rem; border-radius: 10px; display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 0.8rem;">
+                            <span style="font-size: 1.2rem;">
+                                {% if n.type == 'like' %}❤️{% elif n.type == 'follow' %}👤{% else %}🔔{% endif %}
+                            </span>
+                            <div>
+                                <div style="color: white; font-weight: 700; font-size: 0.9rem;">{{ n.title }}</div>
+                                <div style="color: var(--text-secondary); font-size: 0.8rem;">{{ n.message }} &bull; {{ n.created_at|date:"d/m/Y H:i" }}</div>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p style="color: var(--text-secondary); text-align: center;">Nenhuma notificação recente.</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ══════════════════════════════════════════════════════
+             ABA 2: CRIAR NOVO CONTEÚDO
+        ═══════════════════════════════════════════════════════ -->
+        {% if active_tab == 'create' %}
+        <div class="dash-box">
+            <h3 style="font-size: 1.4rem; font-weight: 800; color: white; margin-bottom: 1rem;">✨ Publicar Novo Conteúdo</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.9rem;">Escolha o tipo de conteúdo para abrir os campos específicos de cadastro:</p>
+
+            <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 2rem;">
+                <button type="button" class="type-tab-btn active" id="btnType-artigo" onclick="selectPostType('artigo')">📝 Artigo / Post</button>
+                <button type="button" class="type-tab-btn" id="btnType-produto" onclick="selectPostType('produto')">🛍️ Produto (Vendas)</button>
+                <button type="button" class="type-tab-btn" id="btnType-servico" onclick="selectPostType('servico')">💼 Serviço</button>
+                <button type="button" class="type-tab-btn" id="btnType-curso" onclick="selectPostType('curso')">🎓 Curso Online</button>
+                <button type="button" class="type-tab-btn" id="btnType-video" onclick="selectPostType('video')">▶️ Vídeo (Panda / YT)</button>
+            </div>
+
+            <form method="post" action="{% url 'dashboard' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_post">
+                <input type="hidden" name="active_tab" value="contents">
+                <input type="hidden" name="post_type" id="selectedPostType" value="artigo">
+
+                <div style="margin-bottom: 1.2rem;">
+                    <label class="form-label">Título Principal</label>
+                    <input type="text" name="title" class="form-control" placeholder="Título atraente..." required>
+                </div>
+
+                <div style="margin-bottom: 1.2rem;">
+                    <label class="form-label">Resumo / Breve Descrição</label>
+                    <textarea name="caption" rows="2" class="form-control" placeholder="Breve introdução para os cards no feed..."></textarea>
+                </div>
+
+                <div id="sectionProduct" style="display: none; background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.3); padding: 1.5rem; border-radius: 14px; margin-bottom: 1.5rem;">
+                    <h4 style="color: #4ade80; font-size: 1.05rem; margin-bottom: 1rem;">🛍️ Configuração de Vendas & Checkout</h4>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label class="form-label">Preço Normal (R$)</label>
+                            <input type="number" name="price" class="form-control" placeholder="197.00" step="0.01">
+                        </div>
+                        <div>
+                            <label class="form-label">Preço Promocional (R$)</label>
+                            <input type="number" name="discount_price" class="form-control" placeholder="97.00" step="0.01">
+                        </div>
+                        <div>
+                            <label class="form-label">Texto do Botão CTA</label>
+                            <input type="text" name="button_text" class="form-control" placeholder="Comprar Agora" value="Comprar Agora">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Link Externo do Checkout / Pagamento (Kiwify, Hotmart, WhatsApp...)</label>
+                        <input type="url" name="external_link" class="form-control" placeholder="https://pay.kiwify.com.br/...">
+                    </div>
+                </div>
+
+                <div id="sectionVideo" style="display: none; background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.3); padding: 1.5rem; border-radius: 14px; margin-bottom: 1.5rem;">
+                    <h4 style="color: #818cf8; font-size: 1.05rem; margin-bottom: 1rem;">▶️ Integração de Vídeo Player</h4>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label class="form-label">Panda Video ID</label>
+                            <input type="text" name="panda_video_id" class="form-control" placeholder="ex: 12345678-abcd-efgh">
+                        </div>
+                        <div>
+                            <label class="form-label">URL do Vídeo (YouTube / Vimeo)</label>
+                            <input type="url" name="video_url" class="form-control" placeholder="https://youtube.com/watch?v=...">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sectionCourse" style="display: none; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.3); padding: 1.5rem; border-radius: 14px; margin-bottom: 1.5rem;">
+                    <h4 style="color: #c084fc; font-size: 1.05rem; margin-bottom: 1rem;">🎓 Estrutura Inicial do Curso</h4>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label class="form-label">Nível do Curso</label>
+                            <select name="course_level" class="form-control">
+                                <option value="todos">Todos os Níveis</option>
+                                <option value="iniciante">Iniciante</option>
+                                <option value="intermediario">Intermediário</option>
+                                <option value="avancado">Avançado</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Nome do Módulo 1</label>
+                            <input type="text" name="module_title" class="form-control" placeholder="ex: Módulo 1 - Introdução">
+                        </div>
+                        <div>
+                            <label class="form-label">Título da Aula 1</label>
+                            <input type="text" name="lesson_title" class="form-control" placeholder="ex: Aula 1 - Boas Vindas">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label">URL do Vídeo da Aula 1 (Panda / YT)</label>
+                        <input type="url" name="lesson_video" class="form-control" placeholder="https://...">
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.2rem;">
+                    <label class="form-label">Conteúdo Completo</label>
+                    <textarea name="full_content" rows="6" class="form-control" placeholder="Escreva o artigo completo ou os detalhes aqui..."></textarea>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; background: #0a0c10; padding: 1.2rem; border-radius: 12px; border: 1px solid var(--border-color);">
+                    <div>
+                        <label class="form-label">Imagem de Capa Principal</label>
+                        <input type="file" name="image" accept="image/*" style="color: var(--text-secondary);">
+                    </div>
+                    <div>
+                        <label class="form-label">Múltiplas Imagens na Galeria</label>
+                        <input type="file" name="gallery_images" accept="image/*" multiple style="color: var(--text-secondary);">
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                    <label style="color: white; font-weight: 600; font-size: 0.9rem; cursor: pointer;">
+                        <input type="checkbox" name="is_public" checked> Publicar visível no meu perfil e no feed público
+                    </label>
+                    <button type="submit" style="background: var(--accent-primary); color: white; border: none; padding: 0.9rem 2.5rem; border-radius: 10px; font-weight: 700; cursor: pointer;">
+                        🚀 Publicar Conteúdo
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- ══════════════════════════════════════════════════════
+             ABA 3: MEUS CONTEÚDOS CADASTRADOS
+        ═══════════════════════════════════════════════════════ -->
+        {% if active_tab == 'contents' %}
+        <div class="dash-box">
+            <h3 style="font-size: 1.4rem; font-weight: 800; color: white; margin-bottom: 1.5rem;">📚 Gerenciar Conteúdos Cadastrados ({{ my_posts.count }})</h3>
+
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for p in my_posts %}
+                    <div style="background: #0a0c10; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.3rem;">
+                                <span style="background: rgba(99, 102, 241, 0.2); color: #818cf8; font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px;">{{ p.get_type_display }}</span>
+                                {% if p.price %}<span style="color: #4ade80; font-weight: 700; font-size: 0.85rem;">R$ {{ p.price }}</span>{% endif %}
+                            </div>
+                            <a href="{% url 'content_detail' pk=p.pk %}" target="_blank" style="color: white; font-weight: 700; font-size: 1.05rem; text-decoration: none;">
+                                {{ p.title|default:p.caption|truncatechars:50 }}
+                            </a>
+                            <div style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem;">Publicado em {{ p.created_at|date:"d/m/Y H:i" }}</div>
+                        </div>
+                        <div style="display: flex; gap: 0.8rem; align-items: center;">
+                            <a href="{% url 'content_detail' pk=p.pk %}" target="_blank" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: white; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none; font-size: 0.85rem; font-weight: 600;">
+                                👁️ Ver Página
+                            </a>
+                            {% if p.type == 'curso' %}
+                            <a href="{% url 'course_manager' pk=p.pk %}" style="background: rgba(168, 85, 247, 0.2); border: 1px solid #a855f7; color: #c084fc; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none; font-size: 0.85rem; font-weight: 600;">
+                                🎓 Gerenciar Módulos/Aulas
+                            </a>
+                            {% endif %}
+                            <form method="post" action="{% url 'dashboard' %}" style="margin: 0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_post">
+                                <input type="hidden" name="active_tab" value="contents">
+                                <input type="hidden" name="post_id" value="{{ p.id }}">
+                                <button type="submit" onclick="return confirm('Excluir este conteúdo permanentemente?')" style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; padding: 0.5rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.85rem;">
+                                    🗑️ Excluir
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p style="color: var(--text-secondary); text-align: center;">Nenhum conteúdo publicado ainda.</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ══════════════════════════════════════════════════════
+             ABA 4: ITENS SALVOS / FAVORITOS
+        ═══════════════════════════════════════════════════════ -->
+        {% if active_tab == 'saved' %}
+        <div class="dash-box">
+            <h3 style="font-size: 1.4rem; font-weight: 800; color: white; margin-bottom: 1.5rem;">🔖 Seus Conteúdos Salvos / Favoritos ({{ saved_items.count }})</h3>
+
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for item in saved_items %}
+                    <div style="background: #0a0c10; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <span style="background: rgba(99, 102, 241, 0.2); color: #818cf8; font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px;">{{ item.post.get_type_display }}</span>
+                            <a href="{% url 'content_detail' pk=item.post.pk %}" target="_blank" style="color: white; font-weight: 700; font-size: 1.05rem; text-decoration: none; display: block; margin-top: 0.3rem;">
+                                {{ item.post.title|default:item.post.caption|truncatechars:60 }}
+                            </a>
+                            <div style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem;">Por @{{ item.post.user.username }} &bull; Salvo em {{ item.created_at|date:"d/m/Y" }}</div>
+                        </div>
+                        <a href="{% url 'content_detail' pk=item.post.pk %}" target="_blank" style="background: var(--accent-primary); color: white; padding: 0.5rem 1.2rem; border-radius: 8px; text-decoration: none; font-size: 0.85rem; font-weight: 600;">
+                            👁️ Acessar
+                        </a>
+                    </div>
+                {% empty %}
+                    <p style="color: var(--text-secondary); text-align: center;">Nenhum item salvo ainda. Navegue e salve os conteúdos que gostar!</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ══════════════════════════════════════════════════════
+             ABA 5: PERFIL & APARÊNCIA
+        ═══════════════════════════════════════════════════════ -->
+        {% if active_tab == 'profile' %}
+        <div class="dash-box">
+            <h3 style="font-size: 1.4rem; font-weight: 800; color: white; margin-bottom: 1.5rem;">🎨 Personalizar Perfil & Fotos</h3>
+
+            <form method="post" action="{% url 'dashboard' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_profile">
+                <input type="hidden" name="active_tab" value="profile">
+
+                <div style="margin-bottom: 1.5rem;">
+                    <label class="form-label">Foto de Capa / Banner</label>
+                    <input type="file" name="cover" accept="image/*" class="form-control">
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <label class="form-label">Foto de Perfil (Avatar)</label>
+                    <input type="file" name="avatar" accept="image/*" class="form-control">
+                </div>
+
+                <div style="margin-bottom: 1.2rem;">
+                    <label class="form-label">Nome de Exibição</label>
+                    <input type="text" name="name" value="{{ profile.name }}" class="form-control" required>
+                </div>
+
+                <div style="margin-bottom: 1.2rem;">
+                    <label class="form-label">Biografia / Apresentação</label>
+                    <textarea name="bio" rows="4" class="form-control">{{ profile.bio }}</textarea>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <label class="form-label">Status do Perfil</label>
+                    <input type="text" name="status" value="{{ profile.status }}" class="form-control" placeholder="online, disponivel para trabalhos...">
+                </div>
+
+                <hr style="border-color: var(--border-color); margin: 1.5rem 0;">
+                <h4 style="color: white; font-size: 1.1rem; margin-bottom: 1rem;">Redes Sociais Integração</h4>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <label class="form-label">Instagram</label>
+                        <input type="text" name="instagram" value="{{ socials.instagram }}" placeholder="@seu_instagram" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">WhatsApp</label>
+                        <input type="text" name="whatsapp" value="{{ socials.whatsapp }}" placeholder="5511999999999" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">YouTube</label>
+                        <input type="text" name="youtube" value="{{ socials.youtube }}" placeholder="URL do seu canal" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">TikTok</label>
+                        <input type="text" name="tiktok" value="{{ socials.tiktok }}" placeholder="@seu_tiktok" class="form-control">
+                    </div>
+                </div>
+
+                <button type="submit" style="width: 100%; background: var(--accent-primary); color: white; border: none; padding: 1rem; border-radius: 10px; font-weight: 700; font-size: 1rem; cursor: pointer;">
+                    💾 Salvar Alterações de Perfil
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- ══════════════════════════════════════════════════════
+             ABA 6: HUB DE LINKS & BENTO BUTTONS
+        ═══════════════════════════════════════════════════════ -->
+        {% if active_tab == 'buttons' %}
+        <div class="dash-box">
+            <h3 style="font-size: 1.4rem; font-weight: 800; color: white; margin-bottom: 1.5rem;">🔗 Gerenciar Botões da Bio (Bento Grid)</h3>
+
+            <form method="post" action="{% url 'dashboard' %}" style="background: #0a0c10; padding: 1.5rem; border-radius: 14px; border: 1px solid var(--border-color); margin-bottom: 2rem;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_button">
+                <input type="hidden" name="active_tab" value="buttons">
+
+                <h4 style="color: white; font-size: 1rem; margin-bottom: 1rem;">+ Adicionar Novo Botão de Link</h4>
+
+                <div style="margin-bottom: 1rem;">
+                    <label class="form-label">Título do Botão</label>
+                    <input type="text" name="label" placeholder="ex: 🌐 Meu Site Oficial" required class="form-control">
+                </div>
+
+                <div style="margin-bottom: 1.2rem;">
+                    <label class="form-label">URL de Destino</label>
+                    <input type="url" name="url" placeholder="https://..." required class="form-control">
+                </div>
+
+                <button type="submit" style="background: #22c55e; color: white; border: none; padding: 0.8rem; border-radius: 8px; font-weight: 700; width: 100%; cursor: pointer;">
+                    + Salvar Botão
+                </button>
+            </form>
+
+            <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+                {% for btn in buttons %}
+                    <div style="background: #0a0c10; border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 10px; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-weight: 700; color: white;">{{ btn.label }}</div>
+                            <div style="color: var(--text-secondary); font-size: 0.8rem;">{{ btn.url }}</div>
+                        </div>
+                        <form method="post" action="{% url 'dashboard' %}" style="margin: 0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_button">
+                            <input type="hidden" name="active_tab" value="buttons">
+                            <input type="hidden" name="button_id" value="{{ btn.id }}">
+                            <button type="submit" style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem;">
+                                Excluir
+                            </button>
+                        </form>
+                    </div>
+                {% empty %}
+                    <p style="color: var(--text-secondary); text-align: center;">Nenhum botão de link criado ainda.</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ══════════════════════════════════════════════════════
+             ABA 7: SUBPERFIS & MARCAS (COM BOTOES DE TROCA INSTANTÂNEA)
+        ═══════════════════════════════════════════════════════ -->
+        {% if active_tab == 'subprofiles' %}
+        <div class="dash-box">
+            <h3 style="font-size: 1.4rem; font-weight: 800; color: white; margin-bottom: 0.5rem;">🏢 Meus Subperfis Corporativos</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 2rem;">Crie, alterne e controle perfis secundários para marcas, filiais ou projetos como se estivesse logado diretamente neles.</p>
+
+            <!-- Botão de Voltar para Conta Pai se já estiver logado num subperfil -->
+            {% if request.user.is_subprofile %}
+                <div style="background: rgba(99, 102, 241, 0.15); border: 1px solid var(--accent-primary); border-radius: 12px; padding: 1.2rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="color: #fff; font-weight: 700;">Você está atualmente gerenciando o Subperfil: @{{ request.user.username }}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.85rem;">Conta Principal de Origem: @{{ main_account.username }}</div>
+                    </div>
+                    <form method="post" action="{% url 'dashboard' %}" style="margin: 0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="switch_to_main">
+                        <button type="submit" style="background: white; color: #4f46e5; border: none; padding: 0.7rem 1.4rem; border-radius: 8px; font-weight: 800; cursor: pointer;">
+                            ↩️ Voltar para Conta Principal (@{{ main_account.username }})
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+                
+                <!-- Formulário de Criar Subperfil -->
+                <form method="post" action="{% url 'dashboard' %}" style="background: #0a0c10; padding: 1.5rem; border-radius: 14px; border: 1px solid var(--border-color);">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create_subprofile">
+                    <input type="hidden" name="active_tab" value="subprofiles">
+
+                    <h4 style="color: white; margin-bottom: 1rem;">+ Criar Novo Subperfil</h4>
+
+                    <div style="margin-bottom: 1rem;">
+                        <label class="form-label">Username (Slug)</label>
+                        <input type="text" name="sub_username" placeholder="ex: muraforte_loja" required class="form-control">
+                    </div>
+
+                    <div style="margin-bottom: 1.2rem;">
+                        <label class="form-label">Nome do Subperfil</label>
+                        <input type="text" name="sub_name" placeholder="ex: MuraForte Loja Oficial" required class="form-control">
+                    </div>
+
+                    <button type="submit" style="background: var(--accent-primary); color: white; border: none; padding: 0.8rem; border-radius: 8px; font-weight: 700; width: 100%; cursor: pointer;">
+                        Criar Subperfil
+                    </button>
+                </form>
+
+                <!-- Listagem de Subperfis com Botão de Alternar Login -->
+                <div>
+                    <h4 style="color: white; margin-bottom: 1rem;">Subperfis Vinculados ({{ subprofiles.count }})</h4>
+                    <div style="display: flex; flex-direction: column; gap: 0.9rem;">
+                        {% for sub in subprofiles %}
+                            <div style="background: #0a0c10; border: 1px solid var(--border-color); padding: 1.2rem; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                                <div>
+                                    <div style="font-weight: 700; color: white; font-size: 1rem;">{{ sub.profile.name }}</div>
+                                    <div style="color: var(--accent-primary); font-size: 0.85rem; margin-top: 0.1rem;">@{{ sub.username }}</div>
+                                </div>
+                                <div style="display: flex; gap: 0.6rem; align-items: center;">
+                                    {% if request.user == sub %}
+                                        <span style="background: #22c55e; color: white; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700;">
+                                            ✔️ Ativo no Momento
+                                        </span>
+                                    {% else %}
+                                        <form method="post" action="{% url 'dashboard' %}" style="margin: 0;">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="switch_subprofile">
+                                            <input type="hidden" name="sub_user_id" value="{{ sub.id }}">
+                                            <button type="submit" style="background: linear-gradient(90deg, #6366f1, #4f46e5); color: white; border: none; padding: 0.55rem 1.1rem; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;">
+                                                🔄 Logar como @{{ sub.username }}
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                    <a href="{% url 'public_profile' username=sub.username %}" target="_blank" style="background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); color: white; padding: 0.55rem 0.9rem; border-radius: 8px; text-decoration: none; font-size: 0.85rem; font-weight: 600;">
+                                        👁️ Ver Perfil
+                                    </a>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p style="color: var(--text-secondary);">Você ainda não criou subperfis.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        {% endif %}
+
+    </main>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectPostType(type) {
+    document.getElementById('selectedPostType').value = type;
+
+    document.querySelectorAll('.type-tab-btn').forEach(btn => btn.classList.remove('active'));
+    const btn = document.getElementById('btnType-' + type);
+    if (btn) btn.classList.add('active');
+
+    document.getElementById('sectionProduct').style.display = 'none';
+    document.getElementById('sectionVideo').style.display = 'none';
+    document.getElementById('sectionCourse').style.display = 'none';
+
+    if (type === 'produto' || type === 'servico') {
+        document.getElementById('sectionProduct').style.display = 'grid';
+    } else if (type === 'video') {
+        document.getElementById('sectionVideo').style.display = 'grid';
+    } else if (type === 'curso') {
+        document.getElementById('sectionCourse').style.display = 'block';
+    }
+}
+</script>
+{% endblock %}

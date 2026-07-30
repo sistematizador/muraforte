@@ -1,0 +1,554 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ post.title|default:post.get_type_display }} — MuraForte{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ─── BADGES ─── */
+.content-badge { display:inline-block; padding:0.35rem 0.9rem; border-radius:999px; font-size:0.8rem; font-weight:700; text-transform:uppercase; margin-bottom:0.8rem; }
+.badge-artigo { background:rgba(99,102,241,0.2); color:#818cf8; }
+.badge-produto { background:rgba(250,204,21,0.2); color:#fbbf24; }
+.badge-servico { background:rgba(168,85,247,0.2); color:#c084fc; }
+.badge-curso { background:rgba(34,197,94,0.2); color:#4ade80; }
+.badge-video { background:rgba(239,68,68,0.2); color:#fca5a5; }
+
+/* ─── AUTHOR BAR ─── */
+.author-bar { display:flex; align-items:center; justify-content:space-between; padding-top:1rem; border-top:1px solid var(--border-color); flex-wrap:wrap; gap:1rem; }
+
+/* ─── VIDEO PLAYER ─── */
+.video-player-container {
+    position:relative; padding-top:56.25%; background:#000;
+    border-radius:16px; overflow:hidden;
+    border:1px solid var(--border-color);
+}
+.video-player-container iframe { position:absolute; top:0; left:0; width:100%; height:100%; border:none; }
+
+/* ─── BUY BOX ─── */
+.buy-box {
+    background:linear-gradient(135deg, rgba(34,197,94,0.12) 0%, rgba(18,22,31,1) 100%);
+    border:1.5px solid #22c55e; border-radius:16px; padding:1.8rem 2rem;
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:1.5rem;
+}
+.buy-price { font-size:2rem; font-weight:800; color:#4ade80; }
+.buy-btn {
+    background:linear-gradient(90deg,#22c55e,#16a34a); color:white;
+    padding:1rem 2.5rem; border-radius:12px; font-size:1.1rem; font-weight:800;
+    text-decoration:none; box-shadow:0 10px 25px rgba(34,197,94,0.3);
+    transition:transform 0.2s, box-shadow 0.2s; display:inline-flex; align-items:center; gap:0.6rem;
+}
+.buy-btn:hover { transform:translateY(-3px); box-shadow:0 15px 35px rgba(34,197,94,0.5); }
+
+/* ─── COURSE LAYOUT ─── */
+.course-layout {
+    display:grid;
+    grid-template-columns: 1fr 380px;
+    gap:1.5rem;
+    align-items:start;
+}
+.course-main { min-width:0; }
+.course-sidebar {
+    position:sticky;
+    top:90px;
+    background:var(--bg-card);
+    border:1px solid var(--border-color);
+    border-radius:18px;
+    overflow:hidden;
+}
+.course-sidebar-header {
+    padding:1.2rem 1.4rem;
+    border-bottom:1px solid var(--border-color);
+    background:rgba(34,197,94,0.07);
+}
+.curriculum-list { max-height:600px; overflow-y:auto; }
+.curriculum-list::-webkit-scrollbar { width:4px; }
+.curriculum-list::-webkit-scrollbar-thumb { background:var(--border-color); border-radius:2px; }
+
+.module-group { border-bottom:1px solid var(--border-color); }
+.module-label {
+    padding:0.8rem 1.2rem;
+    font-size:0.78rem; font-weight:700; text-transform:uppercase;
+    color:var(--text-secondary); letter-spacing:0.05em;
+    background:rgba(0,0,0,0.2);
+    display:flex; align-items:center; gap:0.5rem;
+}
+.lesson-btn {
+    display:flex; align-items:center; gap:0.8rem;
+    padding:0.85rem 1.2rem;
+    width:100%; border:none; background:transparent; cursor:pointer;
+    text-align:left; border-bottom:1px solid rgba(255,255,255,0.04);
+    transition:background 0.15s;
+}
+.lesson-btn:hover { background:rgba(99,102,241,0.1); }
+.lesson-btn.active { background:rgba(99,102,241,0.2); }
+.lesson-play-icon {
+    width:28px; height:28px; border-radius:50%;
+    background:rgba(99,102,241,0.2); border:1px solid var(--accent-primary);
+    display:flex; align-items:center; justify-content:center;
+    font-size:0.7rem; color:#818cf8; flex-shrink:0;
+}
+.lesson-btn.active .lesson-play-icon { background:var(--accent-primary); color:#fff; }
+.lesson-title { color:#fff; font-size:0.88rem; font-weight:600; line-height:1.3; }
+.lesson-duration { color:var(--text-secondary); font-size:0.72rem; margin-top:0.15rem; }
+
+/* ─── ACTIVE LESSON INFO ─── */
+.current-lesson-info {
+    background:var(--bg-card); border:1px solid var(--border-color);
+    border-radius:14px; padding:1.4rem; margin-top:1.2rem;
+    display:flex; gap:1rem; align-items:center;
+}
+
+/* ─── COMMENTS ─── */
+.comments-section { background:var(--bg-card); border:1px solid var(--border-color); border-radius:20px; padding:2rem; margin-top:2rem; }
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:900px) {
+    .course-layout { grid-template-columns:1fr; }
+    .course-sidebar { position:static; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1200px; margin:2rem auto;">
+
+    <!-- ════════════════════════════════════════
+         PÁGINA DE CURSO ONLINE (LAYOUT ESPECIAL)
+    ════════════════════════════════════════ -->
+    {% if post.type == 'curso' %}
+
+    <div class="course-layout">
+        <!-- COLUNA PRINCIPAL -->
+        <div class="course-main">
+
+            <!-- Video Player Principal -->
+            <div id="videoPlayerWrap" style="border-radius:16px; overflow:hidden; margin-bottom:1.2rem; background:#000; min-height:200px;">
+                {% with first_lesson=post.modules.first.lessons.first %}
+                    {% if first_lesson and first_lesson.panda_video_id %}
+                        <div class="video-player-container">
+                            <iframe id="mainPlayer"
+                                src="https://player-vz-{{ first_lesson.panda_video_id }}.pandavideo.com.br/embed/?v={{ first_lesson.panda_video_id }}"
+                                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+                                allowfullscreen></iframe>
+                        </div>
+                    {% elif first_lesson and first_lesson.video_url %}
+                        <div class="video-player-container">
+                            <iframe id="mainPlayer" src="{{ first_lesson.video_url }}" allowfullscreen></iframe>
+                        </div>
+                    {% elif post.panda_video_id %}
+                        <div class="video-player-container">
+                            <iframe id="mainPlayer"
+                                src="https://player-vz-{{ post.panda_video_id }}.pandavideo.com.br/embed/?v={{ post.panda_video_id }}"
+                                allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+                                allowfullscreen></iframe>
+                        </div>
+                    {% elif post.video_url %}
+                        <div class="video-player-container">
+                            <iframe id="mainPlayer" src="{{ post.video_url }}" allowfullscreen></iframe>
+                        </div>
+                    {% else %}
+                        <div style="padding:4rem; text-align:center; color:var(--text-secondary);">
+                            <div style="font-size:3rem; margin-bottom:1rem;">🎬</div>
+                            <p>Selecione uma aula ao lado para começar a assistir.</p>
+                        </div>
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <!-- Info da Aula Atual -->
+            <div class="current-lesson-info" id="currentLessonInfo">
+                <div style="width:40px; height:40px; border-radius:10px; background:rgba(34,197,94,0.15); border:1px solid #22c55e; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0;">▶️</div>
+                <div>
+                    <div id="currentLessonTitle" style="color:#fff; font-weight:700; font-size:1rem;">
+                        {% with first_lesson=post.modules.first.lessons.first %}
+                            {% if first_lesson %}{{ first_lesson.title }}{% else %}{{ post.title }}{% endif %}
+                        {% endwith %}
+                    </div>
+                    <div id="currentModuleTitle" style="color:var(--text-secondary); font-size:0.82rem; margin-top:0.2rem;">
+                        {% if post.modules.first %}{{ post.modules.first.title }}{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cabeçalho do Curso -->
+            <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:18px; padding:2rem; margin-top:1.5rem;">
+                <span class="content-badge badge-curso">🎓 Curso Online</span>
+                <h1 style="font-size:1.8rem; font-weight:800; color:#fff; line-height:1.3; margin-bottom:0.8rem;">{{ post.title }}</h1>
+                {% if post.caption %}<p style="color:var(--text-secondary); font-size:1rem; line-height:1.6; margin-bottom:1rem;">{{ post.caption }}</p>{% endif %}
+                {% if post.full_content %}<div style="color:var(--text-primary); line-height:1.8; font-size:0.95rem;">{{ post.full_content|linebreaks }}</div>{% endif %}
+
+                <!-- Metadados do Curso -->
+                <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:1.2rem; padding-top:1rem; border-top:1px solid var(--border-color);">
+                    <span style="background:rgba(34,197,94,0.1); border:1px solid #22c55e; color:#4ade80; padding:0.3rem 0.9rem; border-radius:999px; font-size:0.82rem; font-weight:600;">🎯 {{ post.get_course_level_display }}</span>
+                    <span style="background:rgba(99,102,241,0.1); border:1px solid var(--accent-primary); color:#818cf8; padding:0.3rem 0.9rem; border-radius:999px; font-size:0.82rem; font-weight:600;">📦 {{ post.modules.count }} Módulos</span>
+                </div>
+
+                <!-- Author -->
+                <div class="author-bar" style="margin-top:1.5rem;">
+                    <div style="display:flex; align-items:center; gap:0.8rem;">
+                        <img src="{% if post.user.profile.avatar %}{{ post.user.profile.avatar.url }}{% else %}{% static 'avatar.png' %}{% endif %}" alt="{{ post.user.username }}" style="width:44px;height:44px;border-radius:50%;border:2px solid var(--accent-primary);">
+                        <div>
+                            <a href="{% url 'public_profile' username=post.user.username %}" style="color:white; font-weight:700; text-decoration:none;">{{ post.user.profile.name|default:post.user.username }}</a>
+                            <div style="color:var(--text-secondary); font-size:0.8rem;">@{{ post.user.username }}</div>
+                        </div>
+                    </div>
+                    {% if post.external_link or post.price %}
+                    <div>
+                        {% if post.price %}<span style="font-size:1.4rem; font-weight:800; color:#4ade80; margin-right:0.8rem;">R$ {{ post.price }}</span>{% endif %}
+                        {% if post.external_link %}<a href="{{ post.external_link }}" target="_blank" class="buy-btn" style="padding:0.65rem 1.4rem; font-size:0.95rem;">🛍️ {{ post.button_text|default:'Adquirir Acesso' }}</a>{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- COMENTÁRIOS -->
+            <div class="comments-section">
+                <h3 style="font-size:1.2rem; font-weight:800; color:white; margin-bottom:1.5rem;">💬 Comentários ({{ post.comments_count }})</h3>
+                {% if request.user.is_authenticated %}
+                    <form method="post" action="{% url 'content_detail' pk=post.pk %}" style="margin-bottom:2rem;">
+                        {% csrf_token %}
+                        <textarea name="content" rows="3" placeholder="Dúvidas ou comentários sobre o curso..." required style="width:100%;background:#0a0c10;border:1px solid var(--border-color);color:white;padding:1rem;border-radius:12px;font-size:0.9rem;outline:none;resize:vertical;margin-bottom:0.8rem;"></textarea>
+                        <button type="submit" style="background:var(--accent-primary);color:white;border:none;padding:0.75rem 1.8rem;border-radius:8px;font-weight:700;cursor:pointer;">Comentar</button>
+                    </form>
+                {% else %}
+                    <div style="background:rgba(10,12,16,0.7);border:1px solid var(--border-color);padding:1rem;border-radius:12px;text-align:center;margin-bottom:1.5rem;color:var(--text-secondary);">
+                        <a href="{% url 'login' %}" style="color:var(--accent-primary);font-weight:600;">Faça login</a> para comentar.
+                    </div>
+                {% endif %}
+                <div style="display:flex;flex-direction:column;gap:1rem;">
+                    {% for comment in comments %}
+                    <div style="background:#0a0c10;border:1px solid var(--border-color);border-radius:12px;padding:1.2rem;">
+                        <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.6rem;">
+                            <img src="{% if comment.user.profile.avatar %}{{ comment.user.profile.avatar.url }}{% else %}{% static 'avatar.png' %}{% endif %}" style="width:32px;height:32px;border-radius:50%;">
+                            <div>
+                                <span style="font-weight:700;color:white;font-size:0.9rem;">{{ comment.user.profile.name|default:comment.user.username }}</span>
+                                <span style="color:var(--text-secondary);font-size:0.75rem;margin-left:0.4rem;">{{ comment.created_at|date:"d/m/Y H:i" }}</span>
+                            </div>
+                        </div>
+                        <p style="color:var(--text-primary);font-size:0.9rem;line-height:1.6;">{{ comment.content }}</p>
+                    </div>
+                    {% empty %}
+                    <p style="color:var(--text-secondary);text-align:center;">Nenhum comentário ainda. Seja o primeiro!</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR: GRADE DO CURSO -->
+        <aside class="course-sidebar">
+            <div class="course-sidebar-header">
+                <div style="font-size:0.8rem;font-weight:700;text-transform:uppercase;color:#4ade80;letter-spacing:0.05em;margin-bottom:0.3rem;">Grade do Curso</div>
+                <div style="color:#fff;font-size:1rem;font-weight:700;">{{ post.modules.count }} módulos</div>
+            </div>
+
+            <div class="curriculum-list">
+                {% for module in post.modules.all %}
+                <div class="module-group">
+                    <div class="module-label">
+                        <span>📦</span> {{ module.title }}
+                    </div>
+                    {% for lesson in module.lessons.all %}
+                    <button class="lesson-btn {% if forloop.parentloop.first and forloop.first %}active{% endif %}"
+                        id="lesson-btn-{{ lesson.id }}"
+                        onclick="switchLesson(
+                            '{{ lesson.panda_video_id|default:'' }}',
+                            '{{ lesson.video_url|default:''|escapejs }}',
+                            '{{ lesson.title|escapejs }}',
+                            '{{ module.title|escapejs }}',
+                            {{ lesson.id }}
+                        )">
+                        <div class="lesson-play-icon">▶</div>
+                        <div>
+                            <div class="lesson-title">{{ lesson.title }}</div>
+                            <div class="lesson-duration">⏱ {{ lesson.duration_minutes }} min</div>
+                        </div>
+                    </button>
+                    {% empty %}
+                    <div style="padding:0.8rem 1.2rem;color:var(--text-secondary);font-size:0.82rem;">Nenhuma aula neste módulo.</div>
+                    {% endfor %}
+                </div>
+                {% empty %}
+                <div style="padding:2rem;text-align:center;color:var(--text-secondary);font-size:0.9rem;">
+                    O instrutor ainda não adicionou aulas.
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- CTA de Compra na Sidebar -->
+            {% if post.external_link %}
+            <div style="padding:1.2rem;border-top:1px solid var(--border-color);">
+                {% if post.price %}
+                <div style="text-align:center;margin-bottom:0.8rem;">
+                    {% if post.discount_price %}
+                    <span style="font-size:1.6rem;font-weight:800;color:#4ade80;">R$ {{ post.discount_price }}</span>
+                    <span style="font-size:0.9rem;text-decoration:line-through;color:var(--text-secondary);margin-left:0.4rem;">R$ {{ post.price }}</span>
+                    {% else %}
+                    <span style="font-size:1.6rem;font-weight:800;color:#4ade80;">R$ {{ post.price }}</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+                <a href="{{ post.external_link }}" target="_blank" style="display:block;text-align:center;background:linear-gradient(90deg,#22c55e,#16a34a);color:white;padding:0.9rem;border-radius:10px;font-weight:800;text-decoration:none;font-size:0.95rem;box-shadow:0 8px 20px rgba(34,197,94,0.3);">
+                    🛍️ {{ post.button_text|default:'Adquirir Acesso' }}
+                </a>
+            </div>
+            {% endif %}
+        </aside>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         PÁGINAS GENÉRICAS (Artigo, Produto, Serviço, Vídeo)
+         Layout 2 colunas: Conteúdo + Sidebar do Criador
+    ════════════════════════════════════════ -->
+    <div style="display: grid; grid-template-columns: 1fr 320px; gap: 1.8rem; align-items: start; max-width: 1100px; margin: 0 auto;">
+
+        <!-- COLUNA PRINCIPAL DO CONTEÚDO -->
+        <div>
+        <!-- Header do Conteúdo -->
+        <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:20px;padding:2.5rem;margin-bottom:2rem;">
+            <span class="content-badge badge-{{ post.type }}">{{ post.get_type_display }}</span>
+            {% if post.title %}<h1 style="font-size:2.2rem;font-weight:800;color:#fff;line-height:1.3;margin-bottom:1rem;">{{ post.title }}</h1>{% endif %}
+            {% if post.caption %}<p style="color:var(--text-secondary);font-size:1.1rem;line-height:1.6;margin-bottom:1.5rem;">{{ post.caption }}</p>{% endif %}
+
+            <div class="author-bar">
+                <div style="display:flex;align-items:center;gap:0.9rem;">
+                    <img src="{% if post.user.profile.avatar %}{{ post.user.profile.avatar.url }}{% else %}{% static 'avatar.png' %}{% endif %}" alt="{{ post.user.username }}" style="width:48px;height:48px;border-radius:50%;border:2px solid var(--accent-primary);">
+                    <div>
+                        <a href="{% url 'public_profile' username=post.user.username %}" style="color:white;font-weight:700;text-decoration:none;font-size:1.05rem;">{{ post.user.profile.name|default:post.user.username }}</a>
+                        <div style="color:var(--text-secondary);font-size:0.85rem;">@{{ post.user.username }} &bull; {{ post.created_at|date:"d/m/Y" }}</div>
+                    </div>
+                </div>
+                <a href="{% url 'public_profile' username=post.user.username %}" style="background:rgba(99,102,241,0.2);border:1px solid var(--accent-primary);color:#818cf8;padding:0.5rem 1.2rem;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.9rem;">Ver Perfil</a>
+            </div>
+        </div>
+
+        <!-- PANDA VIDEO / URL EMBED -->
+        {% if post.panda_video_id %}
+        <div class="video-player-container" style="margin-bottom:2rem;">
+            <iframe src="https://player-vz-{{ post.panda_video_id }}.pandavideo.com.br/embed/?v={{ post.panda_video_id }}" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        {% elif post.video_url %}
+        <div class="video-player-container" style="margin-bottom:2rem;">
+            <iframe id="mainPlayer" src="{{ post.video_url }}" allowfullscreen></iframe>
+        </div>
+        {% endif %}
+
+        <!-- BOX DE VENDAS -->
+        {% if post.external_link or post.price %}
+        <div class="buy-box" style="margin-bottom:2rem;">
+            <div>
+                <div style="color:var(--text-secondary);font-size:0.85rem;font-weight:600;text-transform:uppercase;margin-bottom:0.3rem;">Oferta Exclusiva</div>
+                {% if post.discount_price %}
+                    <span class="buy-price">R$ {{ post.discount_price }}</span>
+                    <span style="font-size:1rem;text-decoration:line-through;color:var(--text-secondary);margin-left:0.6rem;">R$ {{ post.price }}</span>
+                {% elif post.price %}
+                    <span class="buy-price">R$ {{ post.price }}</span>
+                {% else %}
+                    <div style="font-size:1.4rem;font-weight:800;color:white;">Disponível Agora</div>
+                {% endif %}
+            </div>
+            {% if post.external_link %}
+            <a href="{{ post.external_link }}" target="_blank" class="buy-btn">🛍️ {{ post.button_text|default:'Comprar Agora' }}</a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- IMAGEM PRINCIPAL -->
+        {% if post.image_url %}
+        <div style="margin-bottom:2rem;border-radius:16px;overflow:hidden;border:1px solid var(--border-color);">
+            <img src="{{ post.image_url.url }}" alt="{{ post.title }}" style="width:100%;height:auto;display:block;">
+        </div>
+        {% endif %}
+
+        <!-- GALERIA DE MÚLTIPLAS FOTOS -->
+        {% if post.images.exists %}
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.8rem;margin-bottom:2rem;">
+            {% for img_obj in post.images.all %}
+            <img src="{{ img_obj.image.url }}" style="width:100%;height:160px;object-fit:cover;border-radius:10px;border:1px solid var(--border-color);" alt="Foto adicional">
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- CONTEÚDO COMPLETO / ARTIGO -->
+        {% if post.full_content %}
+        <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:20px;padding:2.5rem;margin-bottom:2rem;color:var(--text-primary);font-size:1.05rem;line-height:1.8;">
+            {{ post.full_content|linebreaks }}
+        </div>
+        {% endif %}
+
+        <!-- COMENTÁRIOS -->
+        <div class="comments-section">
+            <h3 style="font-size:1.4rem;font-weight:800;color:white;margin-bottom:1.5rem;">💬 Comentários ({{ post.comments_count }})</h3>
+            {% if request.user.is_authenticated %}
+            <form method="post" action="{% url 'content_detail' pk=post.pk %}" style="margin-bottom:2rem;">
+                {% csrf_token %}
+                <textarea name="content" rows="3" placeholder="Escreva seu comentário..." required style="width:100%;background:#0a0c10;border:1px solid var(--border-color);color:white;padding:1rem;border-radius:12px;font-size:0.95rem;outline:none;margin-bottom:0.8rem;resize:vertical;"></textarea>
+                <button type="submit" style="background:var(--accent-primary);color:white;border:none;padding:0.75rem 1.8rem;border-radius:8px;font-weight:700;cursor:pointer;">Publicar Comentário</button>
+            </form>
+            {% else %}
+            <div style="background:rgba(10,12,16,0.7);border:1px solid var(--border-color);padding:1.2rem;border-radius:12px;text-align:center;margin-bottom:2rem;color:var(--text-secondary);">
+                Faça <a href="{% url 'login' %}" style="color:var(--accent-primary);font-weight:600;">login</a> para comentar nesta publicação.
+            </div>
+            {% endif %}
+            <div style="display:flex;flex-direction:column;gap:1.2rem;">
+                {% for comment in comments %}
+                <div style="background:#0a0c10;border:1px solid var(--border-color);border-radius:12px;padding:1.2rem;">
+                    <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.6rem;">
+                        <img src="{% if comment.user.profile.avatar %}{{ comment.user.profile.avatar.url }}{% else %}{% static 'avatar.png' %}{% endif %}" style="width:32px;height:32px;border-radius:50%;">
+                        <div>
+                            <span style="font-weight:700;color:white;font-size:0.9rem;">{{ comment.user.profile.name|default:comment.user.username }}</span>
+                            <span style="color:var(--text-secondary);font-size:0.75rem;margin-left:0.4rem;">{{ comment.created_at|date:"d/m/Y H:i" }}</span>
+                        </div>
+                    </div>
+                    <p style="color:var(--text-primary);font-size:0.95rem;line-height:1.5;">{{ comment.content }}</p>
+                </div>
+                {% empty %}
+                <p style="color:var(--text-secondary);text-align:center;">Nenhum comentário ainda. Seja o primeiro a comentar!</p>
+                {% endfor %}
+            </div>
+        </div><!-- Fim da Coluna Principal -->
+
+        <!-- SIDEBAR DIREITA DO CRIADOR -->
+        <aside style="position: sticky; top: 90px; display: flex; flex-direction: column; gap: 1.2rem;">
+            
+            <!-- Card do Perfil do Autor -->
+            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 1.5rem; text-align: center;">
+                <img src="{% if post.user.profile.avatar %}{{ post.user.profile.avatar.url }}{% else %}{% static 'avatar.png' %}{% endif %}" alt="{{ post.user.username }}" style="width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--accent-primary); object-fit: cover; margin-bottom: 0.8rem;">
+                <h3 style="color: #fff; font-size: 1.15rem; font-weight: 800; margin-bottom: 0.2rem;">
+                    <a href="{% url 'public_profile' username=post.user.username %}" style="color: white; text-decoration: none;">
+                        {{ post.user.profile.name|default:post.user.username }}
+                    </a>
+                </h3>
+                <div style="color: var(--accent-primary); font-size: 0.85rem; font-weight: 600; margin-bottom: 0.8rem;">@{{ post.user.username }}</div>
+                
+                {% if post.user.profile.bio %}
+                <p style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.5; margin-bottom: 1.2rem;">
+                    {{ post.user.profile.bio|truncatechars:120 }}
+                </p>
+                {% endif %}
+
+                <!-- Métricas Rápidas do Criador -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; background: #0a0c10; padding: 0.8rem; border-radius: 10px; border: 1px solid var(--border-color); margin-bottom: 1.2rem; text-align: center;">
+                    <div>
+                        <div style="color: #fff; font-weight: 800; font-size: 1.1rem;">{{ creator_followers }}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.72rem;">Seguidores</div>
+                    </div>
+                    <div>
+                        <div style="color: #fff; font-weight: 800; font-size: 1.1rem;">{{ creator_posts_count }}</div>
+                        <div style="color: var(--text-secondary); font-size: 0.72rem;">Publicações</div>
+                    </div>
+                </div>
+
+                <!-- Botão Seguir / Perfil -->
+                {% if request.user.is_authenticated and request.user != post.user %}
+                <form method="post" action="{% url 'public_profile' username=post.user.username %}" style="margin-bottom: 0.6rem;">
+                    {% csrf_token %}
+                    <button type="submit" style="width: 100%; background: {% if is_following_creator %}rgba(255,255,255,0.08){% else %}var(--accent-primary){% endif %}; color: white; border: {% if is_following_creator %}1px solid var(--border-color){% else %}none{% endif %}; padding: 0.75rem; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer;">
+                        {% if is_following_creator %}✔️ Seguindo{% else %}➕ Seguir Criador{% endif %}
+                    </button>
+                </form>
+                {% endif %}
+
+                <a href="{% url 'public_profile' username=post.user.username %}" style="display: block; width: 100%; background: rgba(99,102,241,0.15); border: 1px solid var(--accent-primary); color: #818cf8; padding: 0.65rem; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 0.85rem;">
+                    🌐 Ver Perfil Completo
+                </a>
+            </div>
+
+            <!-- Outros Conteúdos do Autor -->
+            {% if related_posts %}
+            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 1.3rem;">
+                <h4 style="color: #fff; font-size: 0.95rem; font-weight: 800; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.6rem;">
+                    📚 Mais de @{{ post.user.username }}
+                </h4>
+                <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+                    {% for rel in related_posts %}
+                    <a href="{% url 'content_detail' pk=rel.pk %}" style="display: flex; align-items: center; gap: 0.7rem; text-decoration: none; padding: 0.5rem; border-radius: 8px; background: #0a0c10; border: 1px solid var(--border-color);">
+                        {% if rel.image_url %}
+                        <img src="{{ rel.image_url.url }}" style="width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex-shrink: 0;">
+                        {% else %}
+                        <div style="width: 44px; height: 44px; border-radius: 6px; background: rgba(99,102,241,0.2); color: #818cf8; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;">📄</div>
+                        {% endif %}
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="color: #fff; font-size: 0.85rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ rel.title|default:rel.caption|truncatechars:35 }}</div>
+                            <div style="color: var(--text-secondary); font-size: 0.75rem; margin-top: 0.1rem;">{{ rel.get_type_display }} &bull; ❤️ {{ rel.likes_count }}</div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+        </aside>
+
+    </div><!-- Fim do Grid de 2 Colunas -->
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ─── YouTube URL → Embed URL ──────────────────────────────
+function toEmbedUrl(url) {
+    if (!url) return null;
+    // Já é embed
+    if (url.includes('/embed/')) return url;
+    // youtube.com/watch?v=
+    let m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    if (m) return 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1';
+    // vimeo.com/
+    m = url.match(/vimeo\.com\/(\d+)/);
+    if (m) return 'https://player.vimeo.com/video/' + m[1] + '?autoplay=1';
+    return url;
+}
+
+// ─── Troca de aula no player ─────────────────────────────
+let currentLessonId = null;
+
+function switchLesson(pandaId, videoUrl, lessonTitle, moduleTitle, lessonId) {
+    const container = document.getElementById('videoPlayerWrap');
+    const titleEl   = document.getElementById('currentLessonTitle');
+    const moduleEl  = document.getElementById('currentModuleTitle');
+
+    // Atualizar textos de info
+    if (titleEl) titleEl.textContent = lessonTitle;
+    if (moduleEl) moduleEl.textContent = moduleTitle;
+
+    // Renderizar iframe correto
+    let embedSrc = '';
+    if (pandaId) {
+        embedSrc = `https://player-vz-${pandaId}.pandavideo.com.br/embed/?v=${pandaId}&autoplay=1`;
+    } else if (videoUrl) {
+        embedSrc = toEmbedUrl(videoUrl);
+    }
+
+    if (embedSrc && container) {
+        container.innerHTML = `
+            <div class="video-player-container">
+                <iframe src="${embedSrc}"
+                    allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+                    allowfullscreen></iframe>
+            </div>`;
+    }
+
+    // Atualizar botão ativo
+    document.querySelectorAll('.lesson-btn').forEach(btn => btn.classList.remove('active'));
+    const activeBtn = document.getElementById('lesson-btn-' + lessonId);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    currentLessonId = lessonId;
+}
+
+// Ao carregar: auto-converter o src do player inicial (caso seja YouTube watch URL)
+window.addEventListener('DOMContentLoaded', () => {
+    const player = document.getElementById('mainPlayer');
+    if (player) {
+        const converted = toEmbedUrl(player.src);
+        if (converted && converted !== player.src) {
+            player.src = converted;
+        }
+    }
+});
+</script>
+{% endblock %}

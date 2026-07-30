@@ -1,0 +1,40 @@
+<footer style="background: var(--bg-card); border-top: 1px solid var(--border-color); margin-top: auto; padding: 3rem 0 2rem;">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2rem; margin-bottom: 2rem;">
+            
+            <div>
+                <div style="font-weight: 800; font-size: 1.2rem; color: #fff; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.4rem;">
+                    <span style="color: var(--accent-primary);">⚡</span> MuraForte
+                </div>
+                <p style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.6;">
+                    A rede social de perfis digitais de alta conversão. Publique artigos, venda produtos, ofereça serviços e gerencie cursos em Python & Django.
+                </p>
+            </div>
+
+            <div>
+                <h4 style="color: #fff; font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem;">Navegação</h4>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.85rem;">
+                    <a href="/" style="color: var(--text-secondary); text-decoration: none;">🌐 Feed Principal</a>
+                    <a href="/?type=artigo" style="color: var(--text-secondary); text-decoration: none;">📝 Artigos & Postagens</a>
+                    <a href="/?type=produto" style="color: var(--text-secondary); text-decoration: none;">🛍️ Produtos em Destaque</a>
+                    <a href="/?type=curso" style="color: var(--text-secondary); text-decoration: none;">🎓 Cursos Online</a>
+                </div>
+            </div>
+
+            <div>
+                <h4 style="color: #fff; font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem;">Recursos para Criadores</h4>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.85rem;">
+                    <a href="{% url 'dashboard' %}" style="color: var(--text-secondary); text-decoration: none;">⚙️ Painel do Criador</a>
+                    <a href="{% url 'dashboard' %}?tab=create" style="color: var(--text-secondary); text-decoration: none;">✍️ Publicar Conteúdo</a>
+                    <a href="{% url 'dashboard' %}?tab=buttons" style="color: var(--text-secondary); text-decoration: none;">🔗 Links da Bio (Bento)</a>
+                    <a href="{% url 'dashboard' %}?tab=subprofiles" style="color: var(--text-secondary); text-decoration: none;">🏢 Subperfis Corporativos</a>
+                </div>
+            </div>
+
+        </div>
+
+        <div style="border-top: 1px solid var(--border-color); padding-top: 1.5rem; text-align: center; color: var(--text-secondary); font-size: 0.8rem;">
+            &copy; 2026 MuraForte Enterprise. Todos os direitos reservados.
+        </div>
+    </div>
+</footer>

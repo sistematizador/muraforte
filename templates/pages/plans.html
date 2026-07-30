@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Planos MuraForte — Escolha o seu{% endblock %}
+
+{% block extra_css %}
+<style>
+.plans-hero {
+    text-align: center;
+    padding: 3rem 0 2rem;
+}
+.plans-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 1.5rem;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+.plan-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: transform 0.2s, border-color 0.3s;
+}
+.plan-card:hover { transform: translateY(-6px); }
+.plan-card.popular {
+    border-color: var(--accent-primary);
+    background: linear-gradient(160deg, rgba(99,102,241,0.08), var(--bg-card));
+}
+.plan-card.elite {
+    border-color: #f59e0b;
+    background: linear-gradient(160deg, rgba(245,158,11,0.06), var(--bg-card));
+}
+.popular-badge {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent-primary);
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 0.3rem 1rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.plan-price {
+    font-size: 2.8rem;
+    font-weight: 800;
+    line-height: 1;
+    margin: 1rem 0 0.3rem;
+}
+.plan-check { color: #4ade80; margin-right: 0.5rem; }
+.plan-cross { color: #ef4444; margin-right: 0.5rem; }
+.feature-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+.feature-row.active { color: #f8fafc; }
+.plan-cta {
+    display: block;
+    text-align: center;
+    padding: 0.95rem;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 1rem;
+    text-decoration: none;
+    margin-top: auto;
+    padding-top: 1rem;
+    transition: all 0.2s;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="plans-hero">
+    <span style="display: inline-block; background: rgba(99,102,241,0.2); color: #818cf8; font-size: 0.8rem; font-weight: 700; padding: 0.3rem 1rem; border-radius: 999px; margin-bottom: 1rem;">⚡ MuraForte Premium</span>
+    <h1 style="font-size: 2.8rem; font-weight: 800; color: #fff; line-height: 1.2; margin-bottom: 0.8rem;">
+        Escolha seu<br><span style="background: linear-gradient(90deg, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Plano Ideal</span>
+    </h1>
+    <p style="color: var(--text-secondary); font-size: 1.05rem; max-width: 520px; margin: 0 auto 2.5rem; line-height: 1.6;">
+        Publique conteúdos de alta conversão, gerencie sua marca e alcance seu público com as ferramentas certas.
+    </p>
+</div>
+
+<div class="plans-grid">
+
+    <!-- PLANO GRÁTIS -->
+    <div class="plan-card">
+        <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">🌱</div>
+        <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0;">Gratuito</h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.5rem;">Para começar e explorar</p>
+        <div class="plan-price" style="color: #fff;">R$0<span style="font-size: 1rem; font-weight: 400; color: var(--text-secondary);">/mês</span></div>
+        <p style="color: var(--text-secondary); font-size: 0.78rem; margin: 0 0 1.5rem;">Para sempre gratuito</p>
+
+        <div style="display: flex; flex-direction: column; margin-bottom: 1.5rem;">
+            <div class="feature-row active"><span class="plan-check">✓</span> Até <strong>10 conteúdos</strong> no total</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Perfil público personalizado</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Links da bio (até 3 botões)</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> 1 Subperfil</div>
+            <div class="feature-row"><span class="plan-cross">✗</span> Sem badge Verificado</div>
+            <div class="feature-row"><span class="plan-cross">✗</span> Analytics avançado</div>
+            <div class="feature-row"><span class="plan-cross">✗</span> Destaque no Feed</div>
+            <div class="feature-row"><span class="plan-cross">✗</span> Remoção de anúncios</div>
+        </div>
+
+        {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="plan-cta" style="background: rgba(255,255,255,0.07); color: #fff; border: 1px solid var(--border-color);">Seu Plano Atual</a>
+        {% else %}
+        <a href="{% url 'register' %}" class="plan-cta" style="background: rgba(255,255,255,0.07); color: #fff; border: 1px solid var(--border-color);">Começar Grátis</a>
+        {% endif %}
+    </div>
+
+    <!-- PLANO PRO — R$49/mês -->
+    <div class="plan-card popular">
+        <span class="popular-badge">⚡ Mais Popular</span>
+        <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">🚀</div>
+        <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0;">Pro</h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.5rem;">Para criadores profissionais</p>
+        <div class="plan-price" style="color: #818cf8;">R$49<span style="font-size: 1rem; font-weight: 400; color: var(--text-secondary);">/mês</span></div>
+        <p style="color: var(--text-secondary); font-size: 0.78rem; margin: 0 0 1.5rem;">Cobrado mensalmente &bull; Cancele quando quiser</p>
+
+        <div style="display: flex; flex-direction: column; margin-bottom: 1.5rem;">
+            <div class="feature-row active"><span class="plan-check">✓</span> Conteúdos <strong>ilimitados</strong></div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Badge ✅ Verificado no Perfil</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Links da bio ilimitados</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Até 5 Subperfis</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Analytics de engajamento</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Destaque moderado no Feed</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Suporte prioritário</div>
+            <div class="feature-row"><span class="plan-cross">✗</span> Destaque máximo no Feed</div>
+        </div>
+
+        <a href="{% url 'register' %}" class="plan-cta" style="background: var(--accent-primary); color: white; box-shadow: 0 8px 25px rgba(99,102,241,0.4);">
+            Assinar Pro — R$49/mês
+        </a>
+    </div>
+
+    <!-- PLANO ELITE — R$279/mês -->
+    <div class="plan-card elite">
+        <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">👑</div>
+        <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0;">Elite</h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.5rem;">Para marcas e empresas</p>
+        <div class="plan-price" style="color: #f59e0b;">R$279<span style="font-size: 1rem; font-weight: 400; color: var(--text-secondary);">/mês</span></div>
+        <p style="color: var(--text-secondary); font-size: 0.78rem; margin: 0 0 1.5rem;">Cobrado mensalmente &bull; Cancele quando quiser</p>
+
+        <div style="display: flex; flex-direction: column; margin-bottom: 1.5rem;">
+            <div class="feature-row active"><span class="plan-check">✓</span> Tudo do plano Pro</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Badge 👑 Elite no Perfil</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Subperfis <strong>ilimitados</strong></div>
+            <div class="feature-row active"><span class="plan-check">✓</span> <strong>Destaque máximo</strong> no Feed</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Analytics avançado com exportação</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Anúncios <strong>zero</strong> no seu perfil</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> API de Integração</div>
+            <div class="feature-row active"><span class="plan-check">✓</span> Gerente de conta dedicado</div>
+        </div>
+
+        <a href="{% url 'register' %}" class="plan-cta" style="background: linear-gradient(90deg, #f59e0b, #d97706); color: white; box-shadow: 0 8px 25px rgba(245,158,11,0.3);">
+            Assinar Elite — R$279/mês
+        </a>
+    </div>
+
+</div>
+
+<!-- FAQ RÁPIDO -->
+<div style="max-width: 680px; margin: 4rem auto 1rem;">
+    <h2 style="text-align: center; font-size: 1.6rem; font-weight: 800; color: #fff; margin-bottom: 2rem;">Perguntas Frequentes</h2>
+
+    <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+        {% for qa in faq %}
+        <details style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.1rem 1.4rem; cursor: pointer;">
+            <summary style="color: #fff; font-weight: 700; font-size: 0.95rem; list-style: none;">{{ qa.q }}</summary>
+            <p style="color: var(--text-secondary); margin: 0.8rem 0 0; font-size: 0.9rem; line-height: 1.6;">{{ qa.a }}</p>
+        </details>
+        {% endfor %}
+        <details style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.1rem 1.4rem; cursor: pointer;">
+            <summary style="color: #fff; font-weight: 700; font-size: 0.95rem; list-style: none;">O que acontece quando atinjo 10 conteúdos no plano gratuito?</summary>
+            <p style="color: var(--text-secondary); margin: 0.8rem 0 0; font-size: 0.9rem; line-height: 1.6;">Você pode continuar acessando e visualizando seus conteúdos, mas precisará fazer upgrade para o plano Pro ou Elite para publicar novos conteúdos. Seus dados não são excluídos.</p>
+        </details>
+        <details style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.1rem 1.4rem; cursor: pointer;">
+            <summary style="color: #fff; font-weight: 700; font-size: 0.95rem; list-style: none;">Posso cancelar minha assinatura a qualquer momento?</summary>
+            <p style="color: var(--text-secondary); margin: 0.8rem 0 0; font-size: 0.9rem; line-height: 1.6;">Sim! Não há fidelidade. Você cancela quando quiser e mantém acesso até o fim do período pago.</p>
+        </details>
+        <details style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.1rem 1.4rem; cursor: pointer;">
+            <summary style="color: #fff; font-weight: 700; font-size: 0.95rem; list-style: none;">Os subperfis contam no limite do meu plano?</summary>
+            <p style="color: var(--text-secondary); margin: 0.8rem 0 0; font-size: 0.9rem; line-height: 1.6;">Cada subperfil tem seu próprio limite de conteúdos baseado no plano da conta principal. Com o plano Elite, todos seus subperfis são ilimitados.</p>
+        </details>
+    </div>
+</div>
+
+{% endblock %}
